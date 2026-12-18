@@ -9,11 +9,17 @@ jest.mock('../Modules', () => ({
 // cleanup. That's what decides how many DeviceEventEmitter listeners stay alive.
 type MockSlot = { deps?: readonly unknown[]; cleanup?: void | (() => void) };
 const mockEffects = { slots: [] as MockSlot[], cursor: 0 };
+// useRef keeps one object per call site across renders, by call order like the effects
+const mockRefs = { slots: [] as { current: unknown }[], cursor: 0 };
 
 jest.mock('react', () => {
   const actual = jest.requireActual('react');
   return {
     ...actual,
+    useRef: (initial: unknown) => {
+      const index = mockRefs.cursor++;
+      return (mockRefs.slots[index] ??= { current: initial });
+    },
     useEffect: (effect: () => void | (() => void), deps?: unknown[]) => {
       const index = mockEffects.cursor++;
       const slot = (mockEffects.slots[index] ??= {});
@@ -35,6 +41,7 @@ import { DeviceEventEmitter, Platform } from 'react-native';
 
 const render = (component: (props: any) => unknown, props: any) => {
   mockEffects.cursor = 0;
+  mockRefs.cursor = 0;
   component(props);
 };
 
@@ -43,6 +50,7 @@ const unmount = () => {
     if (typeof slot.cleanup === 'function') slot.cleanup();
   });
   mockEffects.slots = [];
+  mockRefs.slots = [];
 };
 
 const listeners = (event: string) => DeviceEventEmitter.listenerCount(event);
@@ -65,6 +73,7 @@ describe('Android view event listeners', () => {
         get: () => original,
       });
     mockEffects.slots = [];
+    mockRefs.slots = [];
   });
 
   afterEach(() => {
@@ -104,6 +113,31 @@ describe('Android view event listeners', () => {
 
     unmount();
     events.forEach((event) => expect(listeners(event)).toBe(0));
+  });
+
+  it("doesn't re-subscribe when an inline callback changes on re-render", () => {
+    const { CourierInboxView } = require('../views/CourierInboxView');
+    const addListener = jest.spyOn(DeviceEventEmitter, 'addListener');
+    const scrolls = jest.fn();
+
+    for (let i = 0; i < 5; i++) {
+      render(CourierInboxView, {
+        onScrollInbox: (y: number) => scrolls(i, y),
+      });
+    }
+
+    const scrollSubscriptions = addListener.mock.calls.filter(
+      ([event]) => event === 'courierScrollInbox'
+    );
+    expect(scrollSubscriptions).toHaveLength(1);
+
+    // The one listener calls the callback from the latest render
+    DeviceEventEmitter.emit('courierScrollInbox', {
+      contentOffset: { x: 0, y: 7 },
+    });
+    expect(scrolls).toHaveBeenCalledTimes(1);
+    expect(scrolls).toHaveBeenCalledWith(4, 7);
+    addListener.mockRestore();
   });
 
   it('calls the latest inbox callback and drops a removed one', () => {
