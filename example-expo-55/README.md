@@ -1,56 +1,22 @@
-# Welcome to your Expo app 👋
+# Courier Expo example (Expo SDK 55)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+An Expo development-build app for `@trycourier/courier-react-native`, used to test the package in an Expo project. Its `postinstall` links the package from this checkout. It has the same screens as `example-085`: sign in, inbox, preferences, push, and a Tests tab. It uses native code, so it runs as a development build, not in Expo Go.
 
-## Get started
+## Run it
 
-1. Install dependencies
+1. Install dependencies with Yarn (the repo's package manager): `yarn install`
+2. Run `yarn setupEnv`. It copies `EnvSample.tsx` to the gitignored `src/Env.tsx`. Fill in the brand ID, client key and preference topic ID. There is no API key in it on purpose
+3. Start the local dev server with your Courier API key. The app never holds the key; it asks this server for sign-in tokens:
 
-   ```bash
-   npm install
+   ```sh
+   COURIER_API_KEY=<your key> yarn dev-server   # from the repo root
    ```
 
-2. Start the app
+4. Build and run: `yarn ios` or `yarn android` (`expo run:ios` / `expo run:android`)
+5. Enter a user ID on the Auth tab and save
 
-   ```bash
-   npx expo start
-   ```
+The default Dev Server URL reaches the server from the iOS simulator and the Android emulator. For a physical device, see [Signing in to the examples](../CONTRIBUTING.md#signing-in-to-the-examples). The dev server is for local development only. In your own app, mint tokens on your backend for the user who is signed in.
 
-In the output, you'll find options to open the app in a
+## Check it compiles
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+From the repo root, `yarn prepack` builds the package's types. Then `yarn typecheck` here. CI runs the same check.

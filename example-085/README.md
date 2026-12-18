@@ -1,97 +1,23 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Courier React Native example (React Native 0.85)
 
-# Getting Started
+The canonical demo app for `@trycourier/courier-react-native`, on React Native 0.85 with the New Architecture. It links the package from this checkout (`link:..`), so JavaScript changes show up on reload and native changes after a rebuild. It covers sign in, the prebuilt, styled and custom inbox, preferences, push, and a Tests tab that runs the SDK's calls against a live workspace.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Run it
 
-## Step 1: Start Metro
+1. From the repo root, run `yarn setup`. It installs dependencies, links the package, runs `yarn setupEnv` (copies `EnvSample.tsx` to the gitignored `src/Env.tsx`) and installs pods
+2. Fill in `src/Env.tsx`: brand ID, client key and preference topic ID. There is no API key in it on purpose
+3. For Android push, put your Firebase `google-services.json` in `android/app`
+4. Start the local dev server with your Courier API key. The app never holds the key; it asks this server for sign-in tokens:
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+   ```sh
+   COURIER_API_KEY=<your key> yarn dev-server   # from the repo root
+   ```
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+5. Start Metro with `yarn start`, then `yarn android` or `yarn ios` from this directory (or `yarn example android` / `yarn example ios` from the root)
+6. Enter a user ID on the Auth tab and save
 
-```sh
-# Using npm
-npm start
+The default Dev Server URL reaches the server from the iOS simulator and the Android emulator. For a physical device, see [Signing in to the examples](../CONTRIBUTING.md#signing-in-to-the-examples). The dev server is for local development only. In your own app, mint tokens on your backend for the user who is signed in.
 
-# OR using Yarn
-yarn start
-```
+## Check it compiles
 
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+From the repo root, `yarn prepack` builds the package's types. Then `yarn typecheck` here. CI runs the same check.
