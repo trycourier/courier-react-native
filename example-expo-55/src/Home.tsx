@@ -74,7 +74,9 @@ const Home = () => {
     };
   };
 
-  const icon = (name: string): BottomTabNavigationOptions => {
+  const icon = (
+    name: React.ComponentProps<typeof MaterialCommunityIcons>['name']
+  ): BottomTabNavigationOptions => {
     return {
       tabBarIcon: ({ color, size }) => (
         <MaterialCommunityIcons name={name} color={color} size={size} />

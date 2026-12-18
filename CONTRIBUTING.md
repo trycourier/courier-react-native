@@ -73,6 +73,8 @@ yarn setupEnv
 
 It copies `EnvSample.tsx` to `src/Env.tsx` (gitignored) if that file doesn't exist yet. Populate it with appropriate values.
 
+To check an example compiles, build the package's types from root with `yarn prepack`, then run `yarn typecheck` in the example directory. CI does the same for both examples.
+
 ## Android sdk setup
 
 open android studio

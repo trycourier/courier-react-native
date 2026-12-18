@@ -10,13 +10,20 @@ import {
   View,
 } from 'react-native';
 import { useExampleColors } from '../../ExampleColors';
-import SegmentedControl from '@react-native-segmented-control/segmented-control';
+import SegmentedControlClass, {
+  SegmentedControlProps,
+} from '@react-native-segmented-control/segmented-control';
 import Courier, {
   CourierUserPreferencesChannel,
   CourierUserPreferencesStatus,
 } from '@trycourier/courier-react-native';
 import { emitEvent } from '../../Emitter';
 import Toast from 'react-native-toast-message';
+
+// The package's class type is built on NativeMethods, which React Native 0.88's types no longer
+// export, so TypeScript can't use it as a JSX component. Same component, typed by its props.
+const SegmentedControl =
+  SegmentedControlClass as unknown as React.ComponentType<SegmentedControlProps>;
 
 const PreferencesDetail = ({ route, navigation }: any) => {
   const colors = useExampleColors();

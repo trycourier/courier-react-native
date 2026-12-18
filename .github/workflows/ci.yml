@@ -53,6 +53,32 @@ jobs:
       - name: Run unit tests
         run: yarn test --maxWorkers=2 --coverage
 
+  # The root typecheck excludes the example apps, so nothing else would catch an example that
+  # stops compiling. Each example is checked with its own tsconfig against the built package
+  # types (lib/typescript), the way an app sees them.
+  typecheck-examples:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Build package types
+        run: yarn prepack
+
+      - name: Typecheck example-085
+        run: |
+          yarn --cwd example-085 setupEnv
+          yarn --cwd example-085 typecheck
+
+      - name: Typecheck example-expo-55
+        run: |
+          yarn --cwd example-expo-55 install --frozen-lockfile
+          yarn --cwd example-expo-55 setupEnv
+          yarn --cwd example-expo-55 typecheck
+
   build-library:
     runs-on: ubuntu-latest
     steps:

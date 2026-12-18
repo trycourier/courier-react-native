@@ -1,6 +1,7 @@
 import Courier, {
   InboxMessage,
   InboxMessageEvent,
+  InboxMessageFeed,
 } from '@trycourier/courier-react-native';
 import React, { useEffect, useState } from 'react';
 import {
@@ -14,7 +15,6 @@ import {
   Platform,
 } from 'react-native';
 import { useExampleColors } from '../../ExampleColors';
-import { InboxMessageFeed } from 'src/models/InboxMessageFeed';
 
 const InboxCustom = () => {
   const colors = useExampleColors();
