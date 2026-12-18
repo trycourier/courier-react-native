@@ -1,15 +1,11 @@
-import React, { useEffect } from 'react';
-import {
-  DeviceEventEmitter,
-  EmitterSubscription,
-  Platform,
-  ViewStyle,
-} from 'react-native';
+import React from 'react';
+import { ViewStyle } from 'react-native';
 import {
   CourierPreferencesMode,
   CourierPreferencesTheme,
 } from '../models/CourierPreferencesTheme';
 import { Modules } from '../Modules';
+import { useAndroidEvent } from './useAndroidEvent';
 
 type CourierPreferencesProps = {
   mode?: CourierPreferencesMode;
@@ -24,50 +20,37 @@ type CourierPreferencesProps = {
 
 const CourierPreferences = Modules.getNativeComponent('CourierPreferencesView');
 
+// Turn the native event data into each callback's arguments
+const dispatchScroll = (
+  event: any,
+  callback: NonNullable<CourierPreferencesProps['onScrollPreferences']>
+) => callback(event.contentOffset.y, event.contentOffset.x);
+
+const dispatchError = (
+  event: any,
+  callback: NonNullable<CourierPreferencesProps['onPreferenceError']>
+) => callback(event.error);
+
 export const CourierPreferencesView = (props: CourierPreferencesProps) => {
-  let onScrollPreferencesListener: EmitterSubscription | undefined;
-
-  useEffect(() => {
-    return () => {
-      onScrollPreferencesListener?.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    onScrollPreferencesListener?.remove();
-
-    if (Platform.OS === 'android' && props.onScrollPreferences) {
-      onScrollPreferencesListener = DeviceEventEmitter.addListener(
-        'courierScrollPreferences',
-        onScrollPreferences
-      );
-    }
-  }, [props.onScrollPreferences]);
-
-  const onScrollPreferences = (event: any) => {
-    // Parse the native event data
-    if (props.onScrollPreferences) {
-      const contentOffset = event.contentOffset;
-      props.onScrollPreferences(contentOffset.y, contentOffset.x);
-    }
-  };
-
-  const onPreferenceError = (event: any) => {
-    // Parse the native event data
-    if (props.onPreferenceError) {
-      const message = event.error;
-      props.onPreferenceError(message);
-    }
-  };
+  // Android delivers scrolls through DeviceEventEmitter
+  useAndroidEvent(
+    'courierScrollPreferences',
+    props.onScrollPreferences,
+    dispatchScroll
+  );
 
   return (
     <CourierPreferences
       mode={props.mode}
       theme={props.theme ?? { light: undefined, dark: undefined }}
       onScrollPreferences={(event: any) =>
-        onScrollPreferences(event.nativeEvent)
+        props.onScrollPreferences &&
+        dispatchScroll(event.nativeEvent, props.onScrollPreferences)
       }
-      onPreferenceError={(event: any) => onPreferenceError(event.nativeEvent)}
+      onPreferenceError={(event: any) =>
+        props.onPreferenceError &&
+        dispatchError(event.nativeEvent, props.onPreferenceError)
+      }
       style={props.style}
     />
   );
