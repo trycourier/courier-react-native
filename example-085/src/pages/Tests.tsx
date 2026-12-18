@@ -113,7 +113,6 @@ const waitForListedMessage = (
 // Sends an inbox message to the client's user and waits until it can be fetched
 const sendInboxMessage = async (client: CourierClient): Promise<string> => {
   const messageId = await ExampleServer.sendTest({
-    authKey: Env.authKey,
     userId: client.options.userId,
     channel: 'inbox',
   });
@@ -178,7 +177,7 @@ const withLoadedMessage = async (
 // an open minutes late, so this reads the open from the server's message record
 const waitForOpened = (messageId: string) =>
   waitFor(
-    () => ExampleServer.getMessage({ authKey: Env.authKey, messageId }),
+    () => ExampleServer.getMessage({ messageId }),
     (message) => !!message?.opened,
     `message ${messageId} to be opened`
   );
@@ -206,7 +205,7 @@ const checkReadAll = async (
 };
 
 const userTokens = (userId: string) =>
-  ExampleServer.getUserTokens({ authKey: Env.authKey, userId });
+  ExampleServer.getUserTokens({ userId });
 
 const IntegrationTests: Record<string, (params: any) => Promise<any>> = {
   createClient: async (params: {
@@ -220,10 +219,9 @@ const IntegrationTests: Record<string, (params: any) => Promise<any>> = {
     const token =
       params.jwt ??
       (await ExampleServer.generateJwt({
-        authKey: Env.authKey,
         userId: params.userId,
       }));
-    check(token, 'No JWT was issued. Check authKey in Env.tsx.');
+    check(token, 'No JWT was issued. Is the dev server running? See CONTRIBUTING.md.');
 
     savedClient = new CourierClient({
       userId: params.userId,
@@ -482,7 +480,6 @@ const IntegrationTests: Record<string, (params: any) => Promise<any>> = {
     const token =
       params.accessToken ??
       (await ExampleServer.generateJwt({
-        authKey: Env.authKey,
         userId: params.userId,
       }));
 
@@ -820,7 +817,6 @@ const IntegrationTests: Record<string, (params: any) => Promise<any>> = {
     body?: string;
   }) => {
     const messageId = await ExampleServer.sendTest({
-      authKey: Env.authKey,
       userId: params.userId,
       channel: 'inbox',
       title: params.title ?? 'Test',
@@ -835,7 +831,6 @@ const IntegrationTests: Record<string, (params: any) => Promise<any>> = {
     body?: string;
   }) => {
     const messageId = await ExampleServer.sendTest({
-      authKey: Env.authKey,
       userId: params.userId,
       channel: 'apn',
       title: params.title ?? 'Test',
@@ -850,7 +845,6 @@ const IntegrationTests: Record<string, (params: any) => Promise<any>> = {
     body?: string;
   }) => {
     const messageId = await ExampleServer.sendTest({
-      authKey: Env.authKey,
       userId: params.userId,
       channel: 'firebase-fcm',
       title: params.title ?? 'Test',

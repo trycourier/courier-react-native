@@ -38,7 +38,8 @@
     "bootstrap": "yarn example && yarn install && yarn example pods",
     "clean": "del-cli android/build example-085/android/build example-085/android/app/build example-085/ios/build",
     "linkPackage": "yarn link && yarn example link @trycourier/courier-react-native && yarn example setupEnv",
-    "setup": "sh setup.sh"
+    "setup": "sh setup.sh",
+    "dev-server": "node scripts/dev-server.js"
   },
   "keywords": [
     "react-native",

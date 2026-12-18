@@ -2,8 +2,8 @@
 
 ## Getting Started
 
-1. From root, run: `yarn setup`
-2. Run `open example-085/.env`, add your testing credentials, and save the file
+1. From root, run: `yarn setup`. Among other things it runs `yarn setupEnv` in `example-085`, which copies `example-085/EnvSample.tsx` to the gitignored `example-085/src/Env.tsx`
+2. Fill in `example-085/src/Env.tsx` (brand ID, client key, preference topic ID). There is no API key in it on purpose; see [Signing in to the examples](#signing-in-to-the-examples)
 3. Drag and drop your google-services.json file into `example-085/android/app` (Needed for Firebase FCM testing)
 
 From here, you are all set to start working on the package! 🙌
@@ -11,6 +11,16 @@ From here, you are all set to start working on the package! 🙌
 > The repository has two example apps:
 > - `example-085/` — React Native **0.85.3** scaffold with the New Architecture on. This is the canonical example referenced by all repo scripts (`yarn example`, CI, etc.).
 > - `example-expo-55/` — Expo SDK 55 example for testing the Expo plugin.
+
+## Signing in to the examples
+
+The example apps never hold a Courier API key. They get sign-in tokens, and run the Tests tab's API calls, through a backend, the way your app should. For local development, run the dev server in this repo with your key in its environment:
+
+```sh
+COURIER_API_KEY=<your key> yarn dev-server
+```
+
+Then set a user ID on the example's Auth tab and save. The default Dev Server URL reaches the server from the iOS simulator (`http://localhost:8080`) and the Android emulator (`http://10.0.2.2:8080`). On a physical device, start the server with `HOST=0.0.0.0` and set the Dev Server URL to your computer's address. The server acts for any user ID it's sent, so only run it on your own machine or a network you trust. For an EU workspace, also set `COURIER_API_URL=https://api.eu.courier.com`.
 
 ## Testing & Debugging
 
@@ -55,14 +65,13 @@ yarn link @trycourier/courier-react-native
 
 ## Setup Env variables
 
-in the example-085 directory run:
+in the example-085 (or example-expo-55) directory run:
 
 ```sh
 yarn setupEnv
 ```
 
-a .env file will be created in the example-085 directory
-populate the variables with appropriate values
+It copies `EnvSample.tsx` to `src/Env.tsx` (gitignored) if that file doesn't exist yet. Populate it with appropriate values.
 
 ## Android sdk setup
 
@@ -86,8 +95,4 @@ adb devices
 
 ## Publishing a release
 
-Due to 2FA requirements, releases must be published manually using the following script:
-
-```sh
-sh release.sh
-```
+Releases are automated. Bump `version` in `package.json` (`scripts/bump_version.sh` helps) and merge to `main`. The Deploy workflow publishes that version to npm if it isn't published yet, and skips otherwise.

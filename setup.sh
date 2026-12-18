@@ -10,8 +10,8 @@ yarn link
 cd example-085
 yarn link @trycourier/courier-react-native
 
-# 3. Setup your dev env
-echo "\n3️⃣  Setting up React Native dotenv\n"
+# 3. Create src/Env.tsx from EnvSample.tsx (gitignored; fill it in afterwards)
+echo "\n3️⃣  Creating example-085/src/Env.tsx\n"
 yarn setupEnv
 
 # 4. Install iOS Pods
@@ -26,3 +26,4 @@ yarn add @react-native-community/cli-platform-android --dev
 open -a /Applications/Android\ Studio.app android
 
 echo '✅ Your dev environment is ready!'
+echo 'Next: fill in example-085/src/Env.tsx, then run `COURIER_API_KEY=<your key> yarn dev-server` from the root to sign in to the example.'

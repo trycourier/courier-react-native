@@ -10,7 +10,7 @@
     "test": "jest",
     "pods": "cd ios && bundle exec pod install",
     "pods:newarch": "cd ios && RCT_NEW_ARCH_ENABLED=1 bundle exec pod install",
-    "setupEnv": "if [[ ! -e .env ]] ; then cp .env.sample .env ; fi"
+    "setupEnv": "if [ ! -e src/Env.tsx ]; then cp EnvSample.tsx src/Env.tsx; fi"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^3.0.2",

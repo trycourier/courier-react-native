@@ -59,7 +59,7 @@ const Auth = () => {
         { key: 'Environment', value: prefs.environment },
         { key: 'User ID', value: prefs.userId },
         { key: 'Tenant ID (Optional)', value: prefs.tenantId },
-        { key: 'API Key', value: prefs.apiKey },
+        { key: 'Dev Server URL', value: prefs.devServerUrl },
         { key: 'REST URL', value: prefs.restUrl },
         { key: 'GraphQL URL', value: prefs.graphqlUrl },
         { key: 'Inbox GraphQL URL', value: prefs.inboxGraphqlUrl },
@@ -99,8 +99,7 @@ const Auth = () => {
   const performSignIn = useCallback(async () => {
     const userId = options[1]!.value;
     const tenantId = options[2]!.value || undefined;
-    const apiKey = options[3]!.value;
-    const restUrl = options[4]!.value;
+    const devServerUrl = options[3]!.value;
 
     if (!userId) {
       await Courier.shared.signOut();
@@ -108,9 +107,8 @@ const Auth = () => {
     }
 
     const jwt = await ExampleServer.generateJwt({
-      authKey: apiKey,
       userId: userId,
-      baseUrl: restUrl,
+      serverUrl: devServerUrl,
     });
 
     await Courier.shared.signIn({
@@ -228,7 +226,7 @@ const Auth = () => {
     const prefKeyMap: Record<number, keyof AuthPreferencesData> = {
       1: 'userId',
       2: 'tenantId',
-      3: 'apiKey',
+      3: 'devServerUrl',
       4: 'restUrl',
       5: 'graphqlUrl',
       6: 'inboxGraphqlUrl',

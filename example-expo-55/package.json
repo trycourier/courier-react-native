@@ -9,7 +9,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "postinstall": "mkdir -p node_modules/@trycourier && ln -sf ../../.. node_modules/@trycourier/courier-react-native"
+    "postinstall": "mkdir -p node_modules/@trycourier && ln -sf ../../.. node_modules/@trycourier/courier-react-native",
+    "setupEnv": "if [ ! -e src/Env.tsx ]; then cp EnvSample.tsx src/Env.tsx; fi"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

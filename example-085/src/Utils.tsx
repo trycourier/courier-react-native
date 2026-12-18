@@ -1,73 +1,65 @@
-interface Response {
-  token: string;
-}
+import { loadAuthPreferences } from './AuthPreferences';
 
+/**
+ * The example's backend calls. The app never holds a Courier API key: it asks the local dev
+ * server (`yarn dev-server` from the repo root) to mint sign-in tokens and run the Tests tab's
+ * API calls, the way a production app asks its own backend. The server's URL is the Auth tab's
+ * Dev Server URL. In your own app, mint tokens on your backend for the user who is signed in.
+ */
 export class ExampleServer {
-  public static async generateJwt(props: {
-    authKey: string;
-    userId: string;
-    baseUrl?: string;
-  }): Promise<string> {
-    return new Promise<string>((resolve, reject) => {
-      const base = props.baseUrl ?? 'https://api.courier.com';
-      const url = `${base}/auth/issue-token`;
-      const request = {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${props.authKey}`,
-        },
-        body: JSON.stringify({
-          scope: `user_id:${props.userId} write:user-tokens inbox:read:messages inbox:write:events read:preferences write:preferences read:brands`,
-          expires_in: '2 days',
-        }),
-      };
+  private static async request(
+    path: string,
+    init?: { method: 'POST'; body: unknown },
+    serverUrl?: string
+  ): Promise<Response> {
+    const base = (
+      serverUrl ?? (await loadAuthPreferences()).devServerUrl
+    ).replace(/\/+$/, '');
+    try {
+      return await fetch(`${base}${path}`, {
+        method: init?.method ?? 'GET',
+        headers: { 'Content-Type': 'application/json' },
+        body: init ? JSON.stringify(init.body) : undefined,
+      });
+    } catch (error) {
+      throw new Error(
+        `Couldn't reach the dev server at ${base}. Is \`yarn dev-server\` running? ${error}`
+      );
+    }
+  }
 
-      fetch(url, request)
-        .then((response) => response.json())
-        .then((data: Response) => {
-          resolve(data.token);
-        })
-        .catch((error) => {
-          reject(error);
-        });
-    });
+  public static async generateJwt(props: {
+    userId: string;
+    serverUrl?: string;
+  }): Promise<string> {
+    const response = await ExampleServer.request(
+      '/token',
+      { method: 'POST', body: { user_id: props.userId } },
+      props.serverUrl
+    );
+    const json = await response.json();
+    if (!response.ok || typeof json.token !== 'string') {
+      throw new Error(
+        `The dev server returned ${response.status}: ${JSON.stringify(json)}`
+      );
+    }
+    return json.token;
   }
 
   public static async sendTest(props: {
-    authKey: string;
     userId: string;
     channel: string;
     title?: string;
     body?: string;
-    baseUrl?: string;
   }): Promise<string> {
-    const base = props.baseUrl ?? 'https://api.courier.com';
-    const url = `${base}/send`;
-    const headers = {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${props.authKey}`,
-    };
-    const body = JSON.stringify({
-      message: {
-        to: {
-          user_id: props.userId,
-        },
-        content: {
-          title: props.title ?? 'Test',
-          body: props.body ?? 'Body',
-        },
-        routing: {
-          method: 'all',
-          channels: [props.channel],
-        },
-      },
-    });
-
-    const response = await fetch(url, {
+    const response = await ExampleServer.request('/send', {
       method: 'POST',
-      headers: headers,
-      body: body,
+      body: {
+        user_id: props.userId,
+        channel: props.channel,
+        title: props.title ?? 'Test',
+        body: props.body ?? 'Body',
+      },
     });
 
     if (response.status === 202) {
@@ -82,15 +74,11 @@ export class ExampleServer {
   }
 
   public static async getUserTokens(props: {
-    authKey: string;
     userId: string;
-    baseUrl?: string;
   }): Promise<{ token: string; provider_key: string }[]> {
-    const base = props.baseUrl ?? 'https://api.courier.com';
-    const url = `${base}/users/${encodeURIComponent(props.userId)}/tokens`;
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${props.authKey}` },
-    });
+    const response = await ExampleServer.request(
+      `/users/${encodeURIComponent(props.userId)}/tokens`
+    );
 
     // A user with no tokens yet can come back as not found
     if (response.status === 404) {
@@ -106,14 +94,11 @@ export class ExampleServer {
   // The message as the send pipeline tracks it. Opens show up here within seconds,
   // well before the inbox message list shows them.
   public static async getMessage(props: {
-    authKey: string;
     messageId: string;
-    baseUrl?: string;
   }): Promise<{ status?: string; opened?: number } | undefined> {
-    const base = props.baseUrl ?? 'https://api.courier.com';
-    const response = await fetch(`${base}/messages/${props.messageId}`, {
-      headers: { Authorization: `Bearer ${props.authKey}` },
-    });
+    const response = await ExampleServer.request(
+      `/messages/${encodeURIComponent(props.messageId)}`
+    );
     if (!response.ok) {
       return undefined;
     }
