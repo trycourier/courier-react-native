@@ -28,13 +28,19 @@ export class ExampleServer {
     }
   }
 
+  // restUrl is the REST URL the app signs in with. The dev server refuses it when it mints
+  // for a different environment, such as US tokens for an EU sign in.
   public static async generateJwt(props: {
     userId: string;
     serverUrl?: string;
+    restUrl?: string;
   }): Promise<string> {
     const response = await ExampleServer.request(
       '/token',
-      { method: 'POST', body: { user_id: props.userId } },
+      {
+        method: 'POST',
+        body: { user_id: props.userId, rest_url: props.restUrl },
+      },
       props.serverUrl
     );
     const json = await response.json();

@@ -109,6 +109,7 @@ const Auth = () => {
     const jwt = await ExampleServer.generateJwt({
       userId: userId,
       serverUrl: devServerUrl,
+      restUrl: options[4]!.value,
     });
 
     await Courier.shared.signIn({

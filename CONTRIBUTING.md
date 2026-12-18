@@ -20,7 +20,7 @@ The example apps never hold a Courier API key. They get sign-in tokens, and run 
 COURIER_API_KEY=<your key> yarn dev-server
 ```
 
-Then set a user ID on the example's Auth tab and save. The default Dev Server URL reaches the server from the iOS simulator (`http://localhost:8080`) and the Android emulator (`http://10.0.2.2:8080`). On a physical device, start the server with `HOST=0.0.0.0` and set the Dev Server URL to your computer's address. The server acts for any user ID it's sent, so only run it on your own machine or a network you trust. For an EU workspace, also set `COURIER_API_URL=https://api.eu.courier.com`.
+Then set a user ID on the example's Auth tab and save. The default Dev Server URL reaches the server from the iOS simulator (`http://localhost:8080`) and the Android emulator (`http://10.0.2.2:8080`). On a physical device, start the server with `HOST=0.0.0.0 ALLOWED_HOSTS=<your computer's address>` and set the Dev Server URL to your computer's address. The server acts for any user ID it's sent, so only run it on your own machine or a network you trust. For an EU workspace (or any environment other than US production), also set `COURIER_API_URL` to the REST URL the app uses, such as `https://api.eu.courier.com`. The app sends its REST URL with each token request, and the server refuses a mismatch with a message saying so. The server only answers requests addressed to localhost, 127.0.0.1, 10.0.2.2 or `ALLOWED_HOSTS`, and only JSON POSTs. `yarn dev-server:smoke` checks those rules against a mock, with no real key.
 
 ## Testing & Debugging
 
