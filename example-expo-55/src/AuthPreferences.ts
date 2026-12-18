@@ -17,6 +17,9 @@ const KEYS = {
   inboxWebSocketUrl: '@auth_inboxWebSocketUrl',
 } as const;
 
+// Builds before the dev server saved a Courier API key here
+const LEGACY_API_KEY = '@auth_apiKey';
+
 export interface AuthPreferencesData {
   environment: CourierEnvironment;
   userId: string;
@@ -52,6 +55,7 @@ function defaults(): AuthPreferencesData {
 
 export async function loadAuthPreferences(): Promise<AuthPreferencesData> {
   try {
+    await AsyncStorage.removeItem(LEGACY_API_KEY);
     const pairs = await AsyncStorage.multiGet([
       KEYS.environment,
       KEYS.userId,
