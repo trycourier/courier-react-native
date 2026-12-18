@@ -23,8 +23,9 @@ Full theme reference for each SDK: [iOS](https://www.courier.com/docs/sdk-librar
 The preferences component doesn't take render slots yet. To render preferences in your own UI, read and write topics through the preferences client. The same methods exist on every platform. The mobile SDKs use `Courier.shared.client.preferences`:
 
 ```typescript
-// Get the client, available after signIn
+// The client is undefined until signIn
 const client = await Courier.shared.getClient();
+if (!client) throw new Error("Sign the user in first");
 
 const prefs = await client.preferences.getUserPreferences({
   paginationCursor: undefined,
