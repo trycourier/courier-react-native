@@ -1,14 +1,10 @@
-import React, { useEffect } from 'react';
-import {
-  Platform,
-  ViewStyle,
-  DeviceEventEmitter,
-  EmitterSubscription,
-} from 'react-native';
+import React from 'react';
+import { ViewStyle } from 'react-native';
 import { InboxAction } from '../models/InboxAction';
 import { InboxMessage } from '../models/InboxMessage';
 import { CourierInboxTheme } from '../models/CourierInboxTheme';
 import { Modules } from '../Modules';
+import { useAndroidEvent } from './useAndroidEvent';
 
 type CourierInboxViewProps = {
   canSwipePages?: boolean;
@@ -32,124 +28,82 @@ type CourierInboxViewProps = {
 
 const CourierInbox = Modules.getNativeComponent('CourierInboxView');
 
+type Callback<K extends keyof CourierInboxViewProps> = NonNullable<
+  CourierInboxViewProps[K]
+>;
+
+// Turn the native event data into each callback's arguments
+const dispatchClickMessage = (
+  event: any,
+  callback: Callback<'onClickInboxMessageAtIndex'>
+) => callback(InboxMessage.fromJson(event.message), event.index);
+
+const dispatchLongPressMessage = (
+  event: any,
+  callback: Callback<'onLongPressInboxMessageAtIndex'>
+) => callback(InboxMessage.fromJson(event.message), event.index);
+
+const dispatchClickAction = (
+  event: any,
+  callback: Callback<'onClickInboxActionForMessageAtIndex'>
+) =>
+  callback(
+    InboxAction.fromJson(event.action),
+    InboxMessage.fromJson(event.message),
+    event.index
+  );
+
+const dispatchScroll = (event: any, callback: Callback<'onScrollInbox'>) =>
+  callback(event.contentOffset.y, event.contentOffset.x);
+
 export const CourierInboxView = (props: CourierInboxViewProps) => {
-  let onClickInboxMessageAtIndexListener: EmitterSubscription | undefined;
-  let onLongPressInboxMessageAtIndexListener: EmitterSubscription | undefined;
-  let onClickInboxActionForMessageAtIndexListener:
-    | EmitterSubscription
-    | undefined;
-  let onScrollInboxListener: EmitterSubscription | undefined;
-
-  useEffect(() => {
-    return () => {
-      onClickInboxMessageAtIndexListener?.remove();
-      onLongPressInboxMessageAtIndexListener?.remove();
-      onClickInboxActionForMessageAtIndexListener?.remove();
-      onScrollInboxListener?.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    onClickInboxMessageAtIndexListener?.remove();
-
-    if (Platform.OS === 'android' && props.onClickInboxMessageAtIndex) {
-      onClickInboxMessageAtIndexListener = DeviceEventEmitter.addListener(
-        'courierClickMessageAtIndex',
-        onClickInboxMessageAtIndex
-      );
-    }
-  }, [props.onClickInboxMessageAtIndex]);
-
-  const onClickInboxMessageAtIndex = (event: any) => {
-    // Parse the native event data
-    if (props.onClickInboxMessageAtIndex) {
-      const index = event.index;
-      const message = InboxMessage.fromJson(event.message);
-
-      props.onClickInboxMessageAtIndex(message, index);
-    }
-  };
-
-  useEffect(() => {
-    onLongPressInboxMessageAtIndexListener?.remove();
-
-    if (Platform.OS === 'android' && props.onLongPressInboxMessageAtIndex) {
-      onLongPressInboxMessageAtIndexListener = DeviceEventEmitter.addListener(
-        'courierLongPressMessageAtIndex',
-        onLongPressInboxMessageAtIndex
-      );
-    }
-  }, [props.onLongPressInboxMessageAtIndex]);
-
-  const onLongPressInboxMessageAtIndex = (event: any) => {
-    // Parse the native event data
-    if (props.onLongPressInboxMessageAtIndex) {
-      const index = event.index;
-      const message = InboxMessage.fromJson(event.message);
-
-      props.onLongPressInboxMessageAtIndex(message, index);
-    }
-  };
-
-  useEffect(() => {
-    onClickInboxActionForMessageAtIndexListener?.remove();
-
-    if (
-      Platform.OS === 'android' &&
-      props.onClickInboxActionForMessageAtIndex
-    ) {
-      onClickInboxActionForMessageAtIndexListener =
-        DeviceEventEmitter.addListener(
-          'courierClickActionAtIndex',
-          onClickInboxActionForMessageAtIndex
-        );
-    }
-  }, [props.onClickInboxActionForMessageAtIndex]);
-
-  const onClickInboxActionForMessageAtIndex = (event: any) => {
-    // Parse the native event data
-    if (props.onClickInboxActionForMessageAtIndex) {
-      const index = event.index;
-      const action = InboxAction.fromJson(event.action);
-      const message = InboxMessage.fromJson(event.message);
-
-      props.onClickInboxActionForMessageAtIndex(action, message, index);
-    }
-  };
-
-  useEffect(() => {
-    onScrollInboxListener?.remove();
-
-    if (Platform.OS === 'android' && props.onScrollInbox) {
-      onScrollInboxListener = DeviceEventEmitter.addListener(
-        'courierScrollInbox',
-        onScrollInbox
-      );
-    }
-  }, [props.onScrollInbox]);
-
-  const onScrollInbox = (event: any) => {
-    // Parse the native event data
-    if (props.onScrollInbox) {
-      const contentOffset = event.contentOffset;
-      props.onScrollInbox(contentOffset.y, contentOffset.x);
-    }
-  };
+  // Android delivers these through DeviceEventEmitter
+  useAndroidEvent(
+    'courierClickMessageAtIndex',
+    props.onClickInboxMessageAtIndex,
+    dispatchClickMessage
+  );
+  useAndroidEvent(
+    'courierLongPressMessageAtIndex',
+    props.onLongPressInboxMessageAtIndex,
+    dispatchLongPressMessage
+  );
+  useAndroidEvent(
+    'courierClickActionAtIndex',
+    props.onClickInboxActionForMessageAtIndex,
+    dispatchClickAction
+  );
+  useAndroidEvent('courierScrollInbox', props.onScrollInbox, dispatchScroll);
 
   return (
     <CourierInbox
       canSwipePages={props.canSwipePages ?? false}
       theme={props.theme ?? { light: undefined, dark: undefined }}
       onClickInboxMessageAtIndex={(event: any) =>
-        onClickInboxMessageAtIndex(event.nativeEvent)
+        props.onClickInboxMessageAtIndex &&
+        dispatchClickMessage(
+          event.nativeEvent,
+          props.onClickInboxMessageAtIndex
+        )
       }
       onLongPressInboxMessageAtIndex={(event: any) =>
-        onLongPressInboxMessageAtIndex(event.nativeEvent)
+        props.onLongPressInboxMessageAtIndex &&
+        dispatchLongPressMessage(
+          event.nativeEvent,
+          props.onLongPressInboxMessageAtIndex
+        )
       }
       onClickInboxActionForMessageAtIndex={(event: any) =>
-        onClickInboxActionForMessageAtIndex(event.nativeEvent)
+        props.onClickInboxActionForMessageAtIndex &&
+        dispatchClickAction(
+          event.nativeEvent,
+          props.onClickInboxActionForMessageAtIndex
+        )
       }
-      onScrollInbox={(event: any) => onScrollInbox(event.nativeEvent)}
+      onScrollInbox={(event: any) =>
+        props.onScrollInbox &&
+        dispatchScroll(event.nativeEvent, props.onScrollInbox)
+      }
       style={props.style}
     />
   );

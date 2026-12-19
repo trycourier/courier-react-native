@@ -4,36 +4,48 @@ import {
   DEFAULT_URLS,
   resolveEnvironment,
 } from './CourierEnvironment';
-import Env from './Env';
+import { Platform } from 'react-native';
 
 const KEYS = {
   environment: '@auth_environment',
   userId: '@auth_userId',
   tenantId: '@auth_tenantId',
-  apiKey: '@auth_apiKey',
+  devServerUrl: '@auth_devServerUrl',
   restUrl: '@auth_restUrl',
   graphqlUrl: '@auth_graphqlUrl',
   inboxGraphqlUrl: '@auth_inboxGraphqlUrl',
   inboxWebSocketUrl: '@auth_inboxWebSocketUrl',
 } as const;
 
+// Builds before the dev server saved a Courier API key here
+const LEGACY_API_KEY = '@auth_apiKey';
+
 export interface AuthPreferencesData {
   environment: CourierEnvironment;
   userId: string;
   tenantId: string;
-  apiKey: string;
+  devServerUrl: string;
   restUrl: string;
   graphqlUrl: string;
   inboxGraphqlUrl: string;
   inboxWebSocketUrl: string;
 }
 
+/**
+ * The local development server (`yarn dev-server` from the repo root), which mints sign-in
+ * tokens so the app never holds a Courier API key. 10.0.2.2 is the Android emulator's alias for
+ * the computer running it; the iOS simulator shares the Mac's network. A physical device needs
+ * the computer's address instead.
+ */
+export const DEFAULT_DEV_SERVER_URL =
+  Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080';
+
 function defaults(): AuthPreferencesData {
   return {
     environment: CourierEnvironment.Production,
     userId: '',
     tenantId: '',
-    apiKey: Env.authKey,
+    devServerUrl: DEFAULT_DEV_SERVER_URL,
     restUrl: DEFAULT_URLS.rest,
     graphqlUrl: DEFAULT_URLS.graphql,
     inboxGraphqlUrl: DEFAULT_URLS.inboxGraphql,
@@ -43,11 +55,12 @@ function defaults(): AuthPreferencesData {
 
 export async function loadAuthPreferences(): Promise<AuthPreferencesData> {
   try {
+    await AsyncStorage.removeItem(LEGACY_API_KEY);
     const pairs = await AsyncStorage.multiGet([
       KEYS.environment,
       KEYS.userId,
       KEYS.tenantId,
-      KEYS.apiKey,
+      KEYS.devServerUrl,
       KEYS.restUrl,
       KEYS.graphqlUrl,
       KEYS.inboxGraphqlUrl,
@@ -67,7 +80,7 @@ export async function loadAuthPreferences(): Promise<AuthPreferencesData> {
         ),
       userId: map[KEYS.userId] ?? '',
       tenantId: map[KEYS.tenantId] ?? '',
-      apiKey: map[KEYS.apiKey] ?? Env.authKey,
+      devServerUrl: map[KEYS.devServerUrl] ?? DEFAULT_DEV_SERVER_URL,
       restUrl: map[KEYS.restUrl] ?? DEFAULT_URLS.rest,
       graphqlUrl: map[KEYS.graphqlUrl] ?? DEFAULT_URLS.graphql,
       inboxGraphqlUrl:
@@ -90,7 +103,8 @@ export async function saveAuthPreferences(
       entries[KEYS.environment] = data.environment;
     if (data.userId !== undefined) entries[KEYS.userId] = data.userId;
     if (data.tenantId !== undefined) entries[KEYS.tenantId] = data.tenantId;
-    if (data.apiKey !== undefined) entries[KEYS.apiKey] = data.apiKey;
+    if (data.devServerUrl !== undefined)
+      entries[KEYS.devServerUrl] = data.devServerUrl;
     if (data.restUrl !== undefined) entries[KEYS.restUrl] = data.restUrl;
     if (data.graphqlUrl !== undefined)
       entries[KEYS.graphqlUrl] = data.graphqlUrl;

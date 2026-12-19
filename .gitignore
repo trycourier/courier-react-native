@@ -64,6 +64,9 @@ example-expo-55/vendor/
 # node.js
 #
 node_modules/
+# Yarn is the package manager here (packageManager in package.json). An npm lockfile goes stale
+# beside yarn.lock and breaks `npm ci`.
+package-lock.json
 npm-debug.log
 yarn-debug.log
 yarn-error.log
