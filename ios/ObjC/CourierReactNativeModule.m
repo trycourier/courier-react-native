@@ -354,3 +354,15 @@ RCT_EXTERN_METHOD(
 }
 
 @end
+
+// Written in Swift, in CourierSystemModule.swift. Looked up by name, as React Native does for the
+// modules above, because Swift Package Manager builds the Swift sources as a separate target.
+@protocol CourierPushNotificationClicks
++ (void)startObserving;
+@end
+
+__attribute__((constructor)) static void CourierObservePushNotificationClicks(void)
+{
+  Class<CourierPushNotificationClicks> clicks = NSClassFromString(@"CourierPushNotificationClicks");
+  [clicks startObserving];
+}

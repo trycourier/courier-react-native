@@ -14,7 +14,7 @@ import React
   override init() {
     super.init()
 
-    Courier.agent = CourierAgent.reactNativeIOS("6.1.3")
+    Courier.agent = CourierAgent.reactNativeIOS("6.1.4")
 
     UIApplication.shared.registerForRemoteNotifications()
 

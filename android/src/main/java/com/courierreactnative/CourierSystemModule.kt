@@ -3,12 +3,9 @@ package com.courierreactnative
 import android.content.Intent
 import android.provider.Settings
 import com.courier.android.Courier
-import com.courier.android.models.CourierTrackingEvent.CLICKED
-import com.courier.android.models.CourierTrackingEvent.DELIVERED
 import com.courier.android.modules.isPushPermissionGranted
 import com.courier.android.modules.requestNotificationPermission
 import com.courier.android.utils.error
-import com.courier.android.utils.trackPushNotificationClick
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactMethod
@@ -16,18 +13,13 @@ import org.json.JSONObject
 
 class CourierSystemModule(reactContext: ReactApplicationContext): ReactNativeModule(tag = "System Error", name = "CourierSystemModule", reactContext = reactContext) {
 
-  private var lastClickedPushNotification: String? = null
-
   init {
+    PushNotificationEvents.startCollecting()
+  }
 
-    Courier.onPushNotificationEvent { event ->
-      when (event.trackingEvent) {
-        DELIVERED -> postPushNotificationJavascriptEvent(CourierEvents.Push.DELIVERED_EVENT, event.data)
-        CLICKED -> postPushNotificationClickedEvent(event.data)
-        else -> {}
-      }
-    }
-
+  override fun invalidate() {
+    PushNotificationEvents.stopListening(this)
+    super.invalidate()
   }
 
   @ReactMethod
@@ -42,35 +34,17 @@ class CourierSystemModule(reactContext: ReactApplicationContext): ReactNativeMod
 
   @ReactMethod
   fun registerPushNotificationClickedOnKilledState() {
-    lastClickedPushNotification?.let { payload ->
-      reactApplicationContext.sendEvent(
-        eventName = CourierEvents.Push.CLICKED_EVENT,
-        value = payload
-      )
-      lastClickedPushNotification = null
-    }
+    PushNotificationEvents.listen(this)
   }
 
   fun checkIntentForPushNotificationClick(intent: Intent?) {
-    intent?.trackPushNotificationClick { message ->
-      postPushNotificationClickedEvent(message.data)
-    }
+    PushNotificationEvents.trackClick(reactApplicationContext, intent)
   }
 
-  private fun postPushNotificationClickedEvent(data: Map<String, String>) {
-    val payload = buildPushPayload(data)
-    lastClickedPushNotification = payload
-    reactApplicationContext.sendEvent(
-      eventName = CourierEvents.Push.CLICKED_EVENT,
-      value = payload
-    )
-  }
-
-  private fun postPushNotificationJavascriptEvent(eventName: String, data: Map<String, String>) {
-    val payload = buildPushPayload(data)
+  internal fun sendPushNotificationEvent(eventName: String, data: Map<String, String>) {
     reactApplicationContext.sendEvent(
       eventName = eventName,
-      value = payload
+      value = buildPushPayload(data)
     )
   }
 
