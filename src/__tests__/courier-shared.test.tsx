@@ -50,9 +50,15 @@ jest.mock('../Modules', () => ({
   },
 }));
 
+// The native events the SDK subscribed to, by name
+const mockNativeEvents: Record<string, (event: string) => void> = {};
+
 jest.mock('../Broadcaster', () =>
   jest.fn().mockImplementation(() => ({
-    addListener: jest.fn(() => Promise.resolve({ remove: jest.fn() })),
+    addListener: jest.fn((id: string, callback: (event: string) => void) => {
+      mockNativeEvents[id] = callback;
+      return Promise.resolve({ remove: jest.fn() });
+    }),
   }))
 );
 
@@ -240,7 +246,14 @@ describe('Push tokens', () => {
 });
 
 describe('Push notification listeners', () => {
-  beforeEach(() => jest.clearAllMocks());
+  const click = (title: string) =>
+    mockNativeEvents.pushNotificationClicked!(JSON.stringify({ title }));
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+  beforeEach(async () => {
+    await Courier.shared.removeAllPushNotificationListeners();
+    jest.clearAllMocks();
+  });
 
   it('addPushNotificationListener returns a listener with an id', () => {
     const listener = Courier.shared.addPushNotificationListener({
@@ -248,9 +261,122 @@ describe('Push notification listeners', () => {
     });
 
     expect(listener.listenerId).toMatch(/^push_/);
+  });
+
+  it('asks for the click that launched the app only once it can receive it', async () => {
+    jest.resetModules();
+    const { Modules: freshModules } = require('../Modules');
+    const FreshCourier = require('../index').default;
+    delete mockNativeEvents.pushNotificationClicked;
+    delete mockNativeEvents.pushNotificationDelivered;
+
+    let subscribed: string[] = [];
+    freshModules.System.registerPushNotificationClickedOnKilledState.mockImplementation(
+      () => {
+        subscribed = Object.keys(mockNativeEvents);
+      }
+    );
+
+    expect(FreshCourier.shared).toBeDefined();
+    await settle();
     expect(
-      mockSystem.registerPushNotificationClickedOnKilledState
-    ).toHaveBeenCalled();
+      freshModules.System.registerPushNotificationClickedOnKilledState
+    ).toHaveBeenCalledTimes(1);
+    expect(subscribed).toContain('pushNotificationClicked');
+    // The original instance subscribes again for the tests below
+    await (Courier.shared as any).attachPushNotificationListeners();
+  });
+
+  it('keeps a click past a listener that only handles deliveries', async () => {
+    const onClick = jest.fn();
+
+    Courier.shared.addPushNotificationListener({
+      onPushNotificationDelivered: jest.fn(),
+    });
+    click('Launch');
+    await settle();
+    Courier.shared.addPushNotificationListener({
+      onPushNotificationClicked: onClick,
+    });
+    await settle();
+
+    expect(onClick.mock.calls).toEqual([[{ title: 'Launch' }]]);
+  });
+
+  it('gives a kept click to every listener that is added together', async () => {
+    const first = jest.fn();
+    const second = jest.fn();
+
+    click('Launch');
+    Courier.shared.addPushNotificationListener({
+      onPushNotificationClicked: first,
+    });
+    Courier.shared.addPushNotificationListener({
+      onPushNotificationClicked: second,
+    });
+    await settle();
+
+    expect(first.mock.calls).toEqual([[{ title: 'Launch' }]]);
+    expect(second.mock.calls).toEqual([[{ title: 'Launch' }]]);
+  });
+
+  it('calls every click listener once, and later listeners not at all', async () => {
+    const first = jest.fn();
+    const second = jest.fn();
+    const later = jest.fn();
+    Courier.shared.addPushNotificationListener({
+      onPushNotificationClicked: first,
+    });
+    Courier.shared.addPushNotificationListener({
+      onPushNotificationClicked: second,
+    });
+
+    click('Hello');
+    Courier.shared.addPushNotificationListener({
+      onPushNotificationClicked: later,
+    });
+    await settle();
+
+    expect(first.mock.calls).toEqual([[{ title: 'Hello' }]]);
+    expect(second.mock.calls).toEqual([[{ title: 'Hello' }]]);
+    expect(later).not.toHaveBeenCalled();
+  });
+
+  it('keeps a click that no listener handled for the next one', async () => {
+    const onClick = jest.fn();
+
+    click('Missed');
+    Courier.shared.addPushNotificationListener({
+      onPushNotificationClicked: onClick,
+    });
+    await settle();
+    Courier.shared.addPushNotificationListener({
+      onPushNotificationClicked: onClick,
+    });
+    await settle();
+
+    expect(onClick.mock.calls).toEqual([[{ title: 'Missed' }]]);
+  });
+
+  it('skips a listener that was removed before the click could reach it', async () => {
+    const removed = jest.fn();
+    const kept = jest.fn();
+
+    click('Launch');
+    Courier.shared
+      .addPushNotificationListener({ onPushNotificationClicked: removed })
+      .remove();
+    const { listenerId } = Courier.shared.addPushNotificationListener({
+      onPushNotificationClicked: removed,
+    });
+    Courier.shared.removePushNotificationListener({ listenerId });
+    Courier.shared.addPushNotificationListener({
+      onPushNotificationClicked: kept,
+    });
+    await settle();
+
+    expect(removed).not.toHaveBeenCalled();
+    expect(kept.mock.calls).toEqual([[{ title: 'Launch' }]]);
   });
 
   it('removePushNotificationListener removes the listener', async () => {

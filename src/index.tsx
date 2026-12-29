@@ -85,6 +85,9 @@ class Courier {
   private sharedBroadcaster = new Broadcaster(Modules.Shared);
   private pushNotificationClickedEmitter: EmitterSubscription | undefined;
   private pushNotificationDeliveredEmitter: EmitterSubscription | undefined;
+  private pushEmittersAttached: Promise<void>;
+  // A click that arrived while no listener handled clicks. The next ones get it.
+  private unhandledPushClick: any;
 
   public constructor() {
     // Sets the initial SDK values
@@ -94,7 +97,7 @@ class Courier {
     });
 
     // Attach the push notification listeners
-    this.attachPushNotificationListeners();
+    this.pushEmittersAttached = this.attachPushNotificationListeners();
   }
 
   // Returns the public shared instance
@@ -129,12 +132,7 @@ class Courier {
     this.pushNotificationClickedEmitter =
       await this.systemBroadcaster.addListener(Events.Push.CLICKED, (event) => {
         try {
-          const message = JSON.parse(event);
-          this.pushListeners.forEach((listener) => {
-            if (listener.onPushNotificationClicked) {
-              listener.onPushNotificationClicked(message);
-            }
-          });
+          this.handlePushClick(JSON.parse(event));
         } catch (error) {
           Courier.log(
             `Error parsing push notification clicked event: ${error}`
@@ -161,6 +159,36 @@ class Courier {
           }
         }
       );
+
+    // A tap on a push can launch the app before any of this has loaded.
+    // The native side holds that click until this call.
+    try {
+      Modules.System.registerPushNotificationClickedOnKilledState();
+    } catch (error) {
+      Courier.log(`Error listening for push notification clicks: ${error}`);
+    }
+  }
+
+  private handlePushClick(message: any) {
+    const listeners = Array.from(this.pushListeners.values()).filter(
+      (listener) => listener.onPushNotificationClicked
+    );
+    this.unhandledPushClick = listeners.length ? undefined : message;
+    listeners.forEach((listener) => {
+      listener.onPushNotificationClicked?.(message);
+    });
+  }
+
+  private async deliverUnhandledPushClick() {
+    try {
+      // Waiting also lets every listener that is added right now get the click
+      await this.pushEmittersAttached;
+      if (this.unhandledPushClick) {
+        this.handlePushClick(this.unhandledPushClick);
+      }
+    } catch (error) {
+      Courier.log(`Error handling push notification click: ${error}`);
+    }
   }
 
   /**
@@ -443,11 +471,9 @@ class Courier {
     // Cache the listener
     this.pushListeners.set(listenerId, pushListener);
 
-    // When listener is registered
-    // Attempt to fetch the last message that was clicked
-    // This is needed for when the app is killed and the
-    // user launched the app by clicking on a notifications
-    Modules.System.registerPushNotificationClickedOnKilledState();
+    if (props.onPushNotificationClicked) {
+      this.deliverUnhandledPushClick();
+    }
 
     return pushListener;
   }

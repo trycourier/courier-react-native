@@ -12,8 +12,6 @@ import React
 @objc(CourierSystemModule)
 public class CourierSystemModule: CourierReactNativeEventEmitter {
     
-    private var isReactNativeReady: Bool = false
-    private var lastClickedMessage: [AnyHashable: Any]? = nil
     private var notificationCenter: NotificationCenter {
         get { return NotificationCenter.default }
     }
@@ -29,56 +27,9 @@ public class CourierSystemModule: CourierReactNativeEventEmitter {
         
         notificationCenter.addObserver(
             self,
-            selector: #selector(pushNotificationClicked),
-            name: Notification.Name(rawValue: PushEvents.CLICKED_EVENT),
-            object: nil
-        )
-        
-        notificationCenter.addObserver(
-            self,
             selector: #selector(pushNotificationDelivered),
             name: Notification.Name(rawValue: PushEvents.DELIVERED_EVENT),
             object: nil
-        )
-        
-        notificationCenter.addObserver(
-            self,
-            selector: #selector(onReactNativeReady),
-            name: NSNotification.Name(rawValue: "RCTContentDidAppearNotification"),
-            object: nil
-        )
-
-        notificationCenter.addObserver(
-            self,
-            selector: #selector(onBridgeWillReload),
-            name: NSNotification.Name(rawValue: "RCTBridgeWillReloadNotification"),
-            object: nil
-        )
-        
-    }
-    
-    // MARK: - RN Lifecycle Notifications
-
-    @objc private func onReactNativeReady(_ notification: Notification) {
-        isReactNativeReady = true
-    }
-
-    @objc private func onBridgeWillReload(_ notification: Notification) {
-        isReactNativeReady = false
-    }
-    
-    @objc private func pushNotificationClicked(notification: Notification) {
-        
-        // Cache the last clicked message
-        lastClickedMessage = notification.userInfo
-        
-        guard let message = lastClickedMessage else {
-            return
-        }
-        
-        self.broadcast(
-            name: PushEvents.CLICKED_EVENT,
-            message: message
         )
         
     }
@@ -97,28 +48,12 @@ public class CourierSystemModule: CourierReactNativeEventEmitter {
     }
     
     @objc func registerPushNotificationClickedOnKilledState() {
-        let pollInterval: UInt64 = 250_000_000  // 250ms
-        let timeout: UInt64 = 10_000_000_000    // 10s
-
-        Task.detached(priority: .background) { [weak self] in
-            guard let self else { return }
-
-            let start = DispatchTime.now().uptimeNanoseconds
-
-            while !self.isReactNativeReady, DispatchTime.now().uptimeNanoseconds - start < timeout {
-                try? await Task.sleep(nanoseconds: pollInterval)
-            }
-
-            await MainActor.run {
-                guard self.isReactNativeReady, let message = self.lastClickedMessage else {
-                    NSLog("[Courier] Timed out waiting for React Native or no message available.")
-                    return
-                }
-
-                self.broadcast(name: PushEvents.CLICKED_EVENT, message: message)
-                self.lastClickedMessage = nil
-            }
-        }
+        PushNotificationClicks.shared.listen(self)
+    }
+    
+    public override func invalidate() {
+        PushNotificationClicks.shared.stopListening(self)
+        super.invalidate()
     }
     
     // MARK: Open App
@@ -172,4 +107,65 @@ public class CourierSystemModule: CourierReactNativeEventEmitter {
         ]
     }
     
+}
+
+/// Passes push notification clicks to JavaScript.
+///
+/// A tap on a push can launch the app, and then the app delegate reports the click before React
+/// Native has created `CourierSystemModule`. This observes clicks from the moment the app starts
+/// and holds the last one until JavaScript is listening for it.
+@objc(CourierPushNotificationClicks)
+internal final class PushNotificationClicks: NSObject {
+
+    private struct State {
+        weak var module: CourierSystemModule?
+        var pendingClick: [AnyHashable: Any]?
+    }
+
+    static let shared = PushNotificationClicks()
+
+    private let state = Locked(State())
+
+    // Called from CourierReactNativeModule.m when the app starts
+    @objc static func startObserving() {
+        NotificationCenter.default.addObserver(
+            shared,
+            selector: #selector(onClick),
+            name: Notification.Name(rawValue: PushEvents.CLICKED_EVENT),
+            object: nil
+        )
+    }
+
+    func listen(_ module: CourierSystemModule) {
+        let click = state.withValue { state in
+            defer { state.pendingClick = nil }
+            state.module = module
+            return state.pendingClick
+        }
+        if let click {
+            module.broadcast(name: PushEvents.CLICKED_EVENT, message: click)
+        }
+    }
+
+    func stopListening(_ module: CourierSystemModule) {
+        state.withValue { state in
+            if state.module === module {
+                state.module = nil
+            }
+        }
+    }
+
+    @objc private func onClick(_ notification: Notification) {
+        guard let click = notification.userInfo else {
+            return
+        }
+        let module = state.withValue { state in
+            if state.module == nil {
+                state.pendingClick = click
+            }
+            return state.module
+        }
+        module?.broadcast(name: PushEvents.CLICKED_EVENT, message: click)
+    }
+
 }
